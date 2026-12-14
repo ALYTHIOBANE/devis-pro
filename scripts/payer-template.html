@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src __SUPABASE_ORIGIN__; base-uri 'none'; form-action 'none'">
+<title>Paiement de la facture · __APP_NAME__</title>
+<style>
+  :root { color-scheme: light; --tint: #1f4fd1; --muted: #60646c; --ok: #1e8e4e; --err: #d12f2f; --line: #e0e1e6; --bg2: #f0f0f3;
+          --wave: #1dc8ff; --om: #ff7900; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111; background: #fff; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 28px 0 8px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 12px 0; }
+  .amount { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+  .method { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 44px; height: 44px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 14px; }
+  .method .info { flex: 1; min-width: 0; }
+  .method .name { font-weight: 700; }
+  .method .num { font-size: 19px; font-weight: 700; letter-spacing: 0.5px; }
+  .copy { border: 1px solid var(--line); background: #fff; color: var(--tint); font-weight: 700; font-size: 14px; padding: 8px 12px; border-radius: 10px; cursor: pointer; }
+  .ref { background: var(--bg2); border-radius: 10px; padding: 10px 12px; margin-top: 12px; font-size: 15px; }
+  a.btn, .btn { display: block; text-align: center; text-decoration: none; width: 100%; margin-top: 12px; padding: 15px; border: 0; border-radius: 12px; background: var(--tint); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .btn.secondary { background: var(--bg2); color: var(--tint); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
+  input[type=text], select { width: 100%; font-size: 17px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); color: #111; }
+  .state { text-align: center; padding: 48px 8px; }
+  .state h1 { font-size: 24px; }
+  .ok { color: var(--ok); }
+  .err { color: var(--err); }
+  .small { font-size: 12px; color: var(--muted); text-align: center; margin-top: 12px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div id="loading" class="state"><p class="muted">Chargement de la facture…</p></div>
+
+  <div id="message" class="state" hidden>
+    <h1 id="message-title"></h1>
+    <p id="message-text" class="muted"></p>
+  </div>
+
+  <div id="page" hidden>
+    <p class="muted" id="issuer"></p>
+    <h1 id="title"></h1>
+    <div class="card">
+      <div class="muted">Montant à payer</div>
+      <div class="amount" id="amount"></div>
+      <div class="muted" id="due"></div>
+    </div>
+
+    <div id="online" hidden>
+      <button id="pay-online" class="btn">Payer maintenant</button>
+      <p class="muted" style="text-align:center;margin:6px 0 0">Wave, Orange Money, Free Money ou carte bancaire · paiement sécurisé PayDunya</p>
+      <p class="err" id="online-error" hidden></p>
+    </div>
+
+    <h2 id="methods-title">Choisissez votre moyen de paiement</h2>
+    <div id="methods"></div>
+    <div class="ref">Référence à indiquer : <strong id="ref"></strong></div>
+
+    <h2>Vous avez payé ?</h2>
+    <p class="muted">Prévenez <span id="issuer2"></span> pour qu’il vérifie la réception et clôture la facture.</p>
+    <label for="method">Moyen utilisé</label>
+    <select id="method"></select>
+    <div id="ref-block">
+      <label for="reference">Référence de la transaction</label>
+      <input id="reference" type="text" autocomplete="off" placeholder="Ex : identifiant reçu par SMS">
+    </div>
+    <label for="name">Votre nom</label>
+    <input id="name" type="text" autocomplete="name" placeholder="Prénom Nom">
+    <button id="submit" class="btn" disabled>J’ai payé</button>
+    <p class="err" id="error" hidden></p>
+    <p class="small">Le paiement se fait directement auprès de l’entreprise. __APP_NAME__ ne collecte aucun argent.</p>
+  </div>
+</main>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+  var SUPABASE_URL = __SUPABASE_URL_JSON__;
+  var SUPABASE_KEY = __SUPABASE_KEY_JSON__;
+  var $ = function (id) { return document.getElementById(id); };
+  var hashParams = new URLSearchParams(location.hash.slice(1));
+  var token = hashParams.get('t') || '';
+  var backFromCheckout = hashParams.has('retour');
+  var FUNCTION_URL = SUPABASE_URL ? SUPABASE_URL + '/functions/v1/paydunya' : '';
+  var METHOD_LABELS = { wave: 'Wave', orange_money: 'Orange Money', carte: 'Carte bancaire', virement: 'Virement', especes: 'Espèces' };
+  var NEEDS_REF = { wave: true, orange_money: true, virement: true };
+
+  function show(id) {
+    ['loading', 'message', 'page'].forEach(function (x) { $(x).hidden = x !== id; });
+  }
+  function message(title, text, cls) {
+    $('message-title').textContent = title;
+    $('message-title').className = cls || '';
+    $('message-text').textContent = text;
+    show('message');
+  }
+  function toast(text) {
+    var t = $('toast');
+    t.textContent = text;
+    t.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.hidden = true; }, 1800);
+  }
+  function rpc(name, body) {
+    return fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+      body: JSON.stringify(body),
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (json) {
+        if (!res.ok) throw new Error((json && json.message) || ('HTTP ' + res.status));
+        return json;
+      });
+    });
+  }
+  function callFunction(body) {
+    return fetch(FUNCTION_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+      body: JSON.stringify(body),
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (json) {
+        if (!res.ok) throw new Error((json && json.error) || ('HTTP ' + res.status));
+        return json;
+      });
+    });
+  }
+  function paidMessage(at) {
+    message('Paiement reçu ✓', 'Merci ! Votre paiement a bien été reçu' + (at ? ' le ' + formatDateTime(at) : '') +
+      '. Vous allez recevoir un reçu de PayDunya.', 'ok');
+  }
+
+  function formatDateTime(iso) {
+    var d = new Date(iso);
+    return d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  }
+  function copy(text) {
+    var done = function () { toast('Numéro copié'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text.replace(/\s/g, '')).then(done, function () { toast(text); });
+    } else {
+      toast(text);
+    }
+  }
+
+  function el(tag, attrs, children) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') n.textContent = attrs[k];
+      else if (k === 'class') n.className = attrs[k];
+      else if (k === 'style') n.style.cssText = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { n.appendChild(c); });
+    return n;
+  }
+
+  function mobileMethod(name, color, short, number, hint) {
+    var btn = el('button', { class: 'copy', type: 'button', text: 'Copier' });
+    btn.addEventListener('click', function () { copy(number); });
+    var info = el('div', { class: 'info' }, [
+      el('div', { class: 'name', text: name }),
+      el('div', { class: 'num', text: number }),
+    ]);
+    if (hint) info.appendChild(el('div', { class: 'muted', text: hint }));
+    return el('div', { class: 'card method' }, [
+      el('div', { class: 'logo', style: 'background:' + color, text: short }),
+      info,
+      btn,
+    ]);
+  }
+
+  function render(p) {
+    var issuer = p.company_name || 'Votre artisan';
+    $('issuer').textContent = issuer + (p.company_phone ? ' · ' + p.company_phone : '');
+    $('issuer2').textContent = issuer;
+    $('title').textContent = 'Facture n° ' + p.doc_number;
+    $('amount').textContent = p.amount_label;
+    $('due').textContent = 'Facture du ' + p.invoice_date_label + ' · échéance le ' + p.due_date_label;
+    $('ref').textContent = p.doc_number;
+
+    if (p.online) {
+      $('online').hidden = false;
+      $('pay-online').textContent = 'Payer ' + p.amount_label;
+      $('pay-online').addEventListener('click', function () {
+        var btn = $('pay-online');
+        btn.disabled = true;
+        btn.textContent = 'Ouverture du paiement…';
+        $('online-error').hidden = true;
+        callFunction({ action: 'checkout', pay_token: token }).then(function (res) {
+          if (res.status === 'paid') return paidMessage();
+          if (res.status === 'closed') return message('Facture réglée', 'Cette facture est déjà réglée. Merci !', 'ok');
+          if (res.url && /^https:\/\/([a-z0-9-]+\.)*paydunya\.com\//.test(res.url)) { location.href = res.url; return; }
+          throw new Error('provider_error');
+        }).catch(function (e) {
+          $('online-error').textContent = /too_many/.test(e.message)
+            ? 'Trop de tentatives aujourd’hui. Utilisez un autre moyen ci-dessous ou réessayez demain.'
+            : 'Le paiement en ligne est momentanément indisponible. Utilisez un autre moyen ci-dessous.';
+          $('online-error').hidden = false;
+          btn.disabled = false;
+          btn.textContent = 'Payer ' + p.amount_label;
+        });
+      });
+      $('methods-title').textContent = 'Ou payez directement';
+    }
+
+    var methods = $('methods');
+    var available = [];
+    if (p.wave_number) {
+      methods.appendChild(mobileMethod('Wave', 'var(--wave)', 'W', p.wave_number,
+        'Dans l’appli Wave : Envoyer → ce numéro → ' + p.amount_label));
+      available.push('wave');
+    }
+    if (p.om_number) {
+      methods.appendChild(mobileMethod('Orange Money', 'var(--om)', 'OM', p.om_number,
+        'Appli Orange Money ou #144# : transfert vers ce numéro → ' + p.amount_label));
+      available.push('orange_money');
+    }
+    if (p.card_url) {
+      var a = el('a', { class: 'btn', href: p.card_url, target: '_blank', rel: 'noopener noreferrer', text: '💳 Payer par carte bancaire' });
+      methods.appendChild(a);
+      available.push('carte');
+    }
+    if (p.iban) {
+      var ibanBtn = el('button', { class: 'copy', type: 'button', text: 'Copier' });
+      ibanBtn.addEventListener('click', function () { copy(p.iban); });
+      methods.appendChild(el('div', { class: 'card method' }, [
+        el('div', { class: 'logo', style: 'background:#60646c', text: '🏦' }),
+        el('div', { class: 'info' }, [el('div', { class: 'name', text: 'Virement bancaire' }), el('div', { class: 'muted', text: 'IBAN ' + p.iban })]),
+        ibanBtn,
+      ]));
+      available.push('virement');
+    }
+    if (!available.length) {
+      methods.appendChild(el('p', { class: 'muted', text: 'Contactez ' + issuer + ' pour connaître les moyens de paiement.' }));
+    }
+    available.push('especes');
+
+    var select = $('method');
+    available.forEach(function (m) { select.appendChild(el('option', { value: m, text: METHOD_LABELS[m] })); });
+    select.addEventListener('change', validate);
+    $('reference').addEventListener('input', validate);
+    $('name').addEventListener('input', validate);
+    $('name').value = p.client_name || '';
+    validate();
+    show('page');
+  }
+
+  function validate() {
+    var m = $('method').value;
+    $('ref-block').hidden = m === 'especes';
+    var refOk = !NEEDS_REF[m] || $('reference').value.trim().length >= 4;
+    $('submit').disabled = !(refOk && $('name').value.trim().length >= 2);
+  }
+
+  function declared(at) {
+    message('Paiement signalé ✓', 'Merci ! Votre paiement a été signalé' + (at ? ' le ' + formatDateTime(at) : '') +
+      '. L’entreprise va vérifier sa réception et clôturer la facture.', 'ok');
+  }
+
+  $('submit').addEventListener('click', function () {
+    var btn = $('submit');
+    btn.disabled = true;
+    btn.textContent = 'Envoi…';
+    $('error').hidden = true;
+    var m = $('method').value;
+    rpc('declare_payment', {
+      p_token: token,
+      p_method: m,
+      p_reference: m === 'especes' ? '' : $('reference').value.trim(),
+      p_payer_name: $('name').value.trim(),
+    }).then(function (res) {
+      if (res.status === 'declared') return declared(res.declared_at);
+      if (res.status === 'closed') return message('Facture réglée', 'Cette facture est déjà réglée. Merci !', 'ok');
+      return message('Lien invalide', 'Ce lien de paiement n’existe pas ou plus.', 'err');
+    }).catch(function (e) {
+      var msg = String(e && e.message || '');
+      $('error').textContent = /reference/.test(msg) ? 'Indiquez la référence de la transaction (reçue par SMS).'
+        : /name/.test(msg) ? 'Indiquez votre nom.'
+        : 'Envoi impossible. Vérifiez votre connexion et réessayez.';
+      $('error').hidden = false;
+      btn.textContent = 'J’ai payé';
+      validate();
+    });
+  });
+
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    message('Service indisponible', 'Le paiement en ligne n’est pas encore configuré.', 'err');
+    return;
+  }
+  if (!/^[0-9a-f]{64}$/.test(token)) {
+    message('Lien invalide', 'Ce lien de paiement est incomplet. Vérifiez que vous avez copié le lien en entier.', 'err');
+    return;
+  }
+  // Retour depuis PayDunya : on fait vérifier le paiement avant d'afficher la page.
+  var verify = backFromCheckout && FUNCTION_URL
+    ? callFunction({ action: 'check', pay_token: token }).catch(function () { return null; })
+    : Promise.resolve(null);
+
+  verify.then(function () { return rpc('get_payment', { p_token: token }); }).then(function (p) {
+    if (!p || p.status === 'not_found') return message('Lien invalide', 'Ce lien de paiement n’existe pas ou plus.', 'err');
+    if (p.status === 'paid') return paidMessage(p.paid_at);
+    if (backFromCheckout && p.online && p.status === 'open') {
+      // Le paiement mobile peut mettre quelques secondes à être confirmé : on revérifie une fois.
+      $('loading').querySelector('p').textContent = 'Vérification du paiement…';
+      return new Promise(function (r) { setTimeout(r, 4000); })
+        .then(function () { return callFunction({ action: 'check', pay_token: token }).catch(function () { return null; }); })
+        .then(function (c) {
+          if (c && c.status === 'paid') return paidMessage();
+          history.replaceState(null, '', '#t=' + token);
+          render(p);
+          toast('Paiement non confirmé pour l’instant');
+        });
+    }
+    if (p.status === 'closed') return message('Facture réglée', 'La facture n° ' + p.doc_number + ' est réglée. Merci !', 'ok');
+    if (p.status === 'declared') return declared(p.declared_at);
+    render(p);
+  }).catch(function () {
+    message('Erreur', 'Impossible de charger la facture. Vérifiez votre connexion et réessayez.', 'err');
+  });
+})();
+</script>
+</body>
+</html>

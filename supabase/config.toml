@@ -1,0 +1,10 @@
+# Configuration Supabase CLI (extrait). La page de paiement et PayDunya (IPN) appellent
+# cette fonction sans session utilisateur : pas de vérification de JWT.
+[functions.paydunya]
+verify_jwt = false
+
+[functions.einvoice]
+verify_jwt = false
+
+[functions.admin]
+verify_jwt = false

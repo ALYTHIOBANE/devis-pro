@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Signature du devis · Devis Pro</title>
+<style>
+  :root { color-scheme: light; --tint: #1f4fd1; --muted: #60646c; --ok: #1e8e4e; --err: #d12f2f; --line: #e0e1e6; --bg2: #f0f0f3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111; background: #fff; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 16px 0; }
+  .total { font-size: 20px; font-weight: 800; }
+  iframe { width: 100%; height: 70vh; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 16px 0 6px; }
+  input[type=text] { width: 100%; font-size: 17px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); }
+  .consent { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0; font-size: 15px; }
+  .consent input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
+  .pad { position: relative; height: 200px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); touch-action: none; }
+  .pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pad .hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); pointer-events: none; }
+  .pad .baseline { position: absolute; left: 24px; right: 24px; bottom: 40px; height: 1px; background: var(--line); pointer-events: none; }
+  .row { display: flex; justify-content: flex-end; }
+  .link { background: none; border: 0; color: var(--tint); font-weight: 700; font-size: 15px; padding: 6px; cursor: pointer; }
+  .btn { width: 100%; margin-top: 16px; padding: 15px; border: 0; border-radius: 12px; background: var(--tint); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .state { text-align: center; padding: 48px 8px; }
+  .state h1 { font-size: 24px; }
+  .ok { color: var(--ok); }
+  .err { color: var(--err); }
+  .small { font-size: 12px; color: var(--muted); text-align: center; margin-top: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div id="loading" class="state"><p class="muted">Chargement du devis…</p></div>
+
+  <div id="message" class="state" hidden>
+    <h1 id="message-title"></h1>
+    <p id="message-text" class="muted"></p>
+  </div>
+
+  <div id="form" hidden>
+    <p class="muted" id="issuer"></p>
+    <h1 id="title"></h1>
+    <p class="muted" id="expires"></p>
+
+    <div class="card">
+      <div class="muted">Montant total</div>
+      <div class="total" id="total"></div>
+    </div>
+
+    <iframe id="preview" title="Aperçu du devis" sandbox=""></iframe>
+
+    <label for="name">Nom et prénom du signataire</label>
+    <input id="name" type="text" autocomplete="name" maxlength="120">
+
+    <label class="consent"><input id="agree" type="checkbox"><span id="consent"></span></label>
+
+    <label>Votre signature</label>
+    <div class="pad" id="pad">
+      <canvas id="canvas"></canvas>
+      <div class="baseline"></div>
+      <div class="hint" id="hint">Signez ici avec le doigt ou la souris</div>
+    </div>
+    <div class="row"><button class="link" id="clear" type="button">Effacer</button></div>
+
+    <button class="btn" id="submit" type="button" disabled>Signer le devis</button>
+    <p class="err" id="error" hidden></p>
+    <p class="small">
+      Signature électronique simple. La date, l’heure, votre nom, votre adresse IP et une empreinte du devis
+      sont enregistrés comme preuve de votre accord.
+    </p>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var SUPABASE_URL = "";
+  var SUPABASE_KEY = "";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var token = (new URLSearchParams(location.hash.slice(1))).get('t') || '';
+
+  function show(id) {
+    ['loading', 'message', 'form'].forEach(function (x) { $(x).hidden = x !== id; });
+  }
+  function message(title, text, cls) {
+    $('message-title').textContent = title;
+    $('message-title').className = cls || '';
+    $('message-text').textContent = text || '';
+    show('message');
+  }
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    return d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function rpc(name, body) {
+    return fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+      body: JSON.stringify(body),
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (json) {
+        if (!res.ok) {
+          var err = new Error((json && json.message) || ('HTTP ' + res.status));
+          throw err;
+        }
+        return json;
+      });
+    });
+  }
+
+  // ---------- Zone de signature ----------
+  var canvas = $('canvas');
+  var ctx = canvas.getContext('2d');
+  var paths = [];
+  var current = null;
+  var size = { w: 0, h: 0 };
+  var r = function (n) { return Math.round(n * 10) / 10; };
+
+  function resize() {
+    var rect = canvas.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    size = { w: rect.width, h: rect.height };
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    redraw();
+  }
+  function redraw() {
+    ctx.clearRect(0, 0, size.w, size.h);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    paths.concat(current ? [current] : []).forEach(function (pts) {
+      ctx.beginPath();
+      pts.forEach(function (p, i) { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+      if (pts.length === 1) ctx.lineTo(pts[0][0] + 0.5, pts[0][1] + 0.5);
+      ctx.stroke();
+    });
+    $('hint').hidden = paths.length > 0 || !!current;
+  }
+  function pos(e) {
+    var rect = canvas.getBoundingClientRect();
+    return [r(Math.min(Math.max(e.clientX - rect.left, 0), rect.width)), r(Math.min(Math.max(e.clientY - rect.top, 0), rect.height))];
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    current = [pos(e)];
+    redraw();
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!current) return;
+    e.preventDefault();
+    current.push(pos(e));
+    redraw();
+  });
+  function end() {
+    if (!current) return;
+    paths.push(current);
+    current = null;
+    redraw();
+    validate();
+  }
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+  $('clear').addEventListener('click', function () { paths = []; current = null; redraw(); validate(); });
+  // Sur mobile, « resize » se déclenche souvent (barre d'adresse qui apparaît/disparaît) :
+  // on ignore si la zone n'a pas changé de taille, sinon on recale le tracé proportionnellement.
+  window.addEventListener('resize', function () {
+    var old = size;
+    var rect = canvas.getBoundingClientRect();
+    if (Math.abs(rect.width - old.w) < 1 && Math.abs(rect.height - old.h) < 1) return;
+    if (old.w > 0 && old.h > 0) {
+      var sx = rect.width / old.w, sy = rect.height / old.h;
+      paths = paths.map(function (pts) { return pts.map(function (p) { return [r(p[0] * sx), r(p[1] * sy)]; }); });
+    }
+    current = null;
+    resize();
+    validate();
+  });
+
+  // Même format que l'app : chemins SVG.
+  function toSvgPaths() {
+    return paths.map(function (pts) {
+      var d = 'M' + pts[0][0] + ' ' + pts[0][1];
+      if (pts.length === 1) d += ' L' + r(pts[0][0] + 0.5) + ' ' + r(pts[0][1] + 0.5);
+      for (var i = 1; i < pts.length; i++) d += ' L' + pts[i][0] + ' ' + pts[i][1];
+      return d;
+    });
+  }
+
+  // ---------- Formulaire ----------
+  function validate() {
+    var ok = $('name').value.trim().length >= 2 && $('agree').checked && paths.length > 0;
+    $('submit').disabled = !ok;
+    return ok;
+  }
+  $('name').addEventListener('input', validate);
+  $('agree').addEventListener('change', validate);
+
+  $('submit').addEventListener('click', function () {
+    if (!validate()) return;
+    $('submit').disabled = true;
+    $('submit').textContent = 'Signature en cours…';
+    $('error').hidden = true;
+    rpc('submit_signature', {
+      p_token: token,
+      p_signer_name: $('name').value.trim(),
+      p_signature: { paths: toSvgPaths(), width: Math.round(size.w), height: Math.round(size.h) },
+      p_agree: true,
+    }).then(function (res) {
+      message('Devis signé ✓', 'Merci ! Votre signature a bien été enregistrée le ' + fmtDate(res.signed_at) +
+        '. Votre artisan en est informé et vous enverra le devis signé.', 'ok');
+    }).catch(function (e) {
+      var msg = /expired/.test(e.message) ? 'Ce lien a expiré.' :
+        /not pending/.test(e.message) ? 'Ce devis a déjà été signé ou la demande a été annulée.' :
+        'La signature n’a pas pu être enregistrée. Vérifiez votre connexion et réessayez.';
+      $('error').textContent = msg;
+      $('error').hidden = false;
+      $('submit').textContent = 'Signer le devis';
+      validate();
+    });
+  });
+
+  // ---------- Chargement ----------
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    message('Service indisponible', 'La signature en ligne n’est pas configurée.', 'err');
+    return;
+  }
+  if (!/^[0-9a-f]{40,}$/.test(token)) {
+    message('Lien invalide', 'Vérifiez que vous avez copié le lien en entier.', 'err');
+    return;
+  }
+
+  rpc('get_sign_request', { p_token: token }).then(function (req) {
+    if (!req || req.status === 'not_found') return message('Lien invalide', 'Ce lien de signature n’existe pas.', 'err');
+    if (req.status === 'cancelled') return message('Demande annulée', 'Votre artisan a annulé cette demande de signature. Contactez-le si besoin.');
+    if (req.status === 'expired') return message('Lien expiré', 'Ce lien n’est plus valable. Demandez un nouveau lien à votre artisan.');
+    if (req.status === 'signed') return message('Devis déjà signé ✓', 'Ce devis a été signé par ' + req.signer_name + ' le ' + fmtDate(req.signed_at) + '.', 'ok');
+
+    $('issuer').textContent = req.issuer_name || '';
+    $('title').textContent = 'Devis n° ' + req.doc_number;
+    $('expires').textContent = 'À signer avant le ' + new Date(req.expires_at).toLocaleDateString('fr-FR');
+    $('total').textContent = req.total_ttc + ' TTC';
+    $('consent').textContent = req.consent;
+    $('preview').srcdoc = req.html;
+    show('form');
+    resize();
+  }).catch(function () {
+    message('Erreur de chargement', 'Impossible de charger le devis. Vérifiez votre connexion et réessayez.', 'err');
+  });
+})();
+</script>
+</body>
+</html>
