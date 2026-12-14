@@ -44,7 +44,7 @@ export function BrandingSection() {
           <Txt variant="small">Aucun logo : le nom de l’entreprise reste seul en en-tête.</Txt>
         )}
         <Button title={logo ? 'Changer le logo' : 'Ajouter un logo'} variant="secondary" onPress={choose} disabled={busy} />
-        {logo && <Button title="Retirer le logo" variant="danger" onPress={() => updateSettings({ logo: undefined })} />}
+        {!!logo && <Button title="Retirer le logo" variant="danger" onPress={() => updateSettings({ logo: undefined })} />}
       </Card>
       <Card>
         <Txt variant="strong">Couleur : {current.label}</Txt>

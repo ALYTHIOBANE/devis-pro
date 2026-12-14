@@ -89,7 +89,7 @@ export default function ReglagesScreen() {
       <Field label="Nom de l’entreprise" placeholder="Dupont Plomberie" {...bind('companyName')} />
       <Field label="Nom du dirigeant" {...bind('ownerName')} />
       <Field label={country.idLabel} autoCapitalize="characters" {...bind('siret')} />
-      {country.secondIdLabel && <Field label={country.secondIdLabel} autoCapitalize="characters" {...bind('rccm')} />}
+      {!!country.secondIdLabel && <Field label={country.secondIdLabel} autoCapitalize="characters" {...bind('rccm')} />}
       <Field label="Adresse" multiline {...bind('address')} />
       <Field label="Téléphone" keyboardType="phone-pad" placeholder={country.phonePlaceholder} {...bind('phone')} />
       <Field label="E-mail" keyboardType="email-address" autoCapitalize="none" {...bind('email')} />

@@ -121,7 +121,7 @@ export default function FactureElectroniqueScreen() {
               <Txt variant="strong" style={{ color: t.danger }}>
                 {ei.status === 'migration_needed' ? 'Déjà inscrit ailleurs' : 'Échec de l’activation'}
               </Txt>
-              {ei.lastError && <Txt variant="small">{ei.lastError}</Txt>}
+              {!!ei.lastError && <Txt variant="small">{ei.lastError}</Txt>}
               {ei.status === 'migration_needed' && (
                 <Field
                   label="Code de migration (fourni par votre plateforme actuelle)"

@@ -324,7 +324,7 @@ export default function DocumentScreen() {
           <Button title="Annuler" variant="secondary" onPress={() => setAskPaid(false)} />
         </Card>
       )}
-      {doc.status === 'paye' && doc.paidAt && (
+      {doc.status === 'paye' && !!doc.paidAt && (
         <Txt variant="small">
           {isAvoir ? 'Remboursé' : 'Encaissée'} le {formatDate(doc.paidAt)}
           {doc.paidMethod ? ` · ${PAYMENT_METHOD_LABELS[doc.paidMethod]}` : ''}
@@ -464,11 +464,11 @@ export default function DocumentScreen() {
         </Card>
       )}
 
-      {doc.type !== 'devis' && doc.number && (
+      {doc.type !== 'devis' && !!doc.number && (
         <EInvoiceCard doc={doc} client={client} settings={settings} sourceInvoice={sourceInvoice} />
       )}
 
-      {doc.type === 'facture' && doc.number && doc.status === 'envoye' && (
+      {doc.type === 'facture' && !!doc.number && doc.status === 'envoye' && (
         <RemindersCard
           doc={doc}
           allDocs={allDocs}
@@ -707,7 +707,7 @@ function EInvoiceCard({
               • {r.text || r.code}
             </Txt>
           ))}
-          {sub.lastError && (sub.state === 'error' || sub.state === 'invalid') && (
+          {!!sub.lastError && (sub.state === 'error' || sub.state === 'invalid') && (
             <Txt variant="small" style={{ color: t.danger }}>
               {sub.lastError}
             </Txt>
