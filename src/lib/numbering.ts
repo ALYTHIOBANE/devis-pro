@@ -8,7 +8,7 @@
  */
 import { assignNumber, getState, numberPrefix } from './store';
 import { supabase } from './supabase';
-import { getAccount } from './sync';
+import { getAccount } from './account';
 import type { Doc } from './types';
 
 export class NumberingOfflineError extends Error {

@@ -7,7 +7,7 @@
  */
 import type { Session } from '@supabase/supabase-js';
 import { syncEInvoices } from './einvoice-transmit';
-import { useSyncExternalStore } from 'react';
+import { getAccount, setAccount } from './account';
 import { AppState } from 'react-native';
 
 import { identifyPurchases, logOutPurchases } from './purchases';
@@ -34,36 +34,9 @@ const PAGE = 500;
 const CURSOR_OVERLAP_MS = 5000;
 const PUSH_DEBOUNCE_MS = 2000;
 
-export type SyncStatus = 'off' | 'idle' | 'syncing' | 'error';
-
-interface AccountState {
-  userId: string | null;
-  email: string | null;
-  status: SyncStatus;
-  error: string | null;
-}
-
-let account: AccountState = { userId: null, email: null, status: 'off', error: null };
-const listeners = new Set<() => void>();
-
-function setAccount(patch: Partial<AccountState>) {
-  account = { ...account, ...patch };
-  listeners.forEach((l) => l());
-}
-
-export function useAccount() {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => account,
-  );
-}
+export { getAccount, useAccount, type SyncStatus } from './account';
 
 export const syncAvailable = () => supabase !== null;
-
-export const getAccount = () => account;
 
 // ---------- Synchronisation ----------
 
@@ -72,7 +45,7 @@ let again = false;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 function scheduleSync(delay: number) {
-  if (!account.userId) return;
+  if (!getAccount().userId) return;
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     timer = null;
@@ -145,7 +118,7 @@ async function reportPro(userId: string) {
 }
 
 export async function syncNow(): Promise<boolean> {
-  const userId = account.userId;
+  const userId = getAccount().userId;
   if (!supabase || !userId) return false;
   if (running) {
     again = true;
@@ -186,7 +159,7 @@ function handleSession(session: Session | null) {
     setAccount({ userId: null, email: null, status: 'off' });
     return;
   }
-  if (account.userId === user.id) return;
+  if (getAccount().userId === user.id) return;
   const owner = getState().sync.userId;
   // Données d'un autre compte sur cet appareil : on repart de zéro pour ne pas les mélanger.
   if (owner && owner !== user.id) resetLocalData();
