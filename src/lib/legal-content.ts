@@ -19,8 +19,8 @@ export const EDITOR = {
   email: '[À COMPLÉTER : e-mail de contact]',
   publicationDirector: '[À COMPLÉTER : nom du directeur de la publication]',
   /** URL publiques des pages générées (à renseigner une fois hébergées). */
-  termsUrl: 'https://[À COMPLÉTER]/cgu.html',
-  privacyUrl: 'https://[À COMPLÉTER]/confidentialite.html',
+  termsUrl: 'https://devis-pro-eight.vercel.app/cgu.html',
+  privacyUrl: 'https://devis-pro-eight.vercel.app/confidentialite.html',
   lastUpdate: '14 décembre 2026',
 };
 
