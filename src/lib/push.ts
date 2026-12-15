@@ -4,7 +4,7 @@
  *
  * ⚠️ Les push distantes ne fonctionnent pas dans Expo Go sur Android : utiliser un development build.
  */
-import Constants from 'expo-constants';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
@@ -38,14 +38,24 @@ export async function configureNotifications() {
       shouldSetBadge: false,
     }),
   });
-  if (Platform.OS === 'android') {
+  // Expo Go sur Android n'a plus les notifications push (SDK 53+) : le canal y est inutile
+  // et sa création peut échouer côté natif.
+  if (Platform.OS === 'android' && !isExpoGo()) {
     // Le canal doit exister avant la demande de jeton (sinon pas d'invite sur Android 13+).
-    await Notifications.setNotificationChannelAsync(SIGNATURE_CHANNEL, {
-      name: 'Signatures de devis',
-      importance: AndroidImportance.HIGH,
-      vibrationPattern: [0, 250, 250, 250],
-    });
+    try {
+      await Notifications.setNotificationChannelAsync(SIGNATURE_CHANNEL, {
+        name: 'Signatures de devis',
+        importance: AndroidImportance.HIGH,
+        vibrationPattern: [0, 250, 250, 250],
+      });
+    } catch (e) {
+      console.warn('[notifications] création du canal impossible', e);
+    }
   }
+}
+
+function isExpoGo() {
+  return Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 }
 
 export type PushPermission = 'granted' | 'denied' | 'undetermined' | 'unsupported';

@@ -19,7 +19,7 @@ function docIdOf(data: Record<string, unknown> | undefined): string | null {
 export function useNotificationRouting() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    void configureNotifications();
+    configureNotifications().catch((e) => console.warn('[notifications] configuration impossible', e));
 
     const open = (response: Notifications.NotificationResponse | null) => {
       const data = response?.notification.request.content.data;
