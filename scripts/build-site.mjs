@@ -37,7 +37,7 @@ const page = (title, body) => `<!DOCTYPE html>
 </style>
 </head>
 <body>
-<nav><a href="index.html">${esc(EDITOR.appName)}</a><a href="cgu.html">CGU</a><a href="confidentialite.html">Confidentialité</a></nav>
+<nav><a href="index.html">${esc(EDITOR.appName)}</a><a href="cgu.html">CGU</a><a href="confidentialite.html">Confidentialité</a><a href="suppression-compte.html">Supprimer mon compte</a></nav>
 ${body}
 </body>
 </html>
@@ -59,8 +59,45 @@ writeFileSync(
     'Informations légales',
     `<h1>${esc(EDITOR.appName)}</h1>
 <p>Devis et factures pour artisans, depuis votre téléphone.</p>
-<ul>${LEGAL_DOCS.map((d) => `<li><a href="${d.slug}.html">${esc(d.title)}</a></li>`).join('')}</ul>
+<ul>${LEGAL_DOCS.map((d) => `<li><a href="${d.slug}.html">${esc(d.title)}</a></li>`).join('')}<li><a href="suppression-compte.html">Supprimer mon compte et mes données</a></li></ul>
 <p class="muted">Contact : ${esc(EDITOR.email)}</p>`,
+  ),
+);
+
+// ---------- Suppression du compte (URL demandée par Google Play) ----------
+writeFileSync(
+  join(out, 'suppression-compte.html'),
+  page(
+    'Supprimer mon compte',
+    `<h1>Supprimer mon compte ${esc(EDITOR.appName)}</h1>
+<p class="muted">Dernière mise à jour : ${esc(EDITOR.lastUpdate)}</p>
+<p>Vous pouvez supprimer à tout moment votre compte ${esc(EDITOR.appName)} et toutes les données qui y sont associées.</p>
+<h2>Depuis l’application (recommandé, immédiat)</h2>
+<ol>
+<li>Ouvrez ${esc(EDITOR.appName)} et connectez-vous.</li>
+<li>Allez dans <strong>Réglages</strong> puis <strong>Compte et synchronisation</strong>.</li>
+<li>Touchez <strong>Supprimer mon compte</strong> et confirmez.</li>
+</ol>
+<p>La suppression est immédiate et définitive.</p>
+<h2>Sans l’application</h2>
+<p>Si vous n’avez plus accès à l’application, écrivez à <strong>${esc(EDITOR.email)}</strong> depuis l’adresse e-mail de votre compte, avec pour objet « Suppression de compte ». Nous supprimons le compte dans un délai de 30 jours et vous confirmons la suppression par e-mail.</p>
+<h2>Données supprimées</h2>
+<ul>
+<li>votre compte (adresse e-mail, identifiants de connexion) ;</li>
+<li>vos informations d’entreprise, votre logo et vos moyens de paiement ;</li>
+<li>vos clients, devis, factures, avoirs et encaissements enregistrés en ligne ;</li>
+<li>les signatures recueillies, les liens de signature et de paiement, l’historique des relances ;</li>
+<li>les clés de votre compte marchand PayDunya, si vous l’aviez relié ;</li>
+<li>les données stockées sur l’appareil depuis lequel vous supprimez le compte.</li>
+</ul>
+<h2>Données conservées</h2>
+<ul>
+<li>les sauvegardes techniques de notre hébergeur sont écrasées dans un délai maximal de 30 jours ;</li>
+<li>les factures déjà transmises à l’administration fiscale par la plateforme agréée (facture électronique, France) restent conservées par celle-ci, comme la loi l’impose ;</li>
+<li>les informations de facturation de votre abonnement sont conservées par Google Play ou l’App Store selon leurs propres règles.</li>
+</ul>
+<h2>Avant de supprimer</h2>
+<p>Exportez vos factures en PDF : la loi vous impose de les conserver 10 ans, et elles ne pourront plus être récupérées. Un abonnement en cours n’est pas résilié par la suppression du compte : résiliez-le dans les réglages d’abonnement de Google Play ou de l’App Store.</p>`,
   ),
 );
 
