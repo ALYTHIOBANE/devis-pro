@@ -60,6 +60,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "82d659da-e3db-4ffe-beb8-ccee2d2ac0e8"
+      }
+    },
+    "owner": "alythiobane"
   }
 }
