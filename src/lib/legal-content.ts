@@ -12,16 +12,17 @@
 
 export const EDITOR = {
   appName: 'Devis Pro',
-  legalName: '[À COMPLÉTER : nom ou raison sociale de l’éditeur]',
-  status: '[À COMPLÉTER : ex. entrepreneur individuel / SASU au capital de … €]',
-  address: '[À COMPLÉTER : adresse postale]',
-  siret: '[À COMPLÉTER : SIRET]',
-  email: '[À COMPLÉTER : e-mail de contact]',
-  publicationDirector: '[À COMPLÉTER : nom du directeur de la publication]',
+  legalName: 'Aly Thiobane',
+  status: 'entrepreneur individuel',
+  address: 'à Pikine, Sénégal',
+  /** Laisser vide tant que l’entreprise n’est pas immatriculée : la mention est alors omise. */
+  rccm: '',
+  ninea: '',
+  email: 'alythiobane04@gmail.com',
   /** URL publiques des pages générées (à renseigner une fois hébergées). */
   termsUrl: 'https://devis-pro-eight.vercel.app/cgu.html',
   privacyUrl: 'https://devis-pro-eight.vercel.app/confidentialite.html',
-  lastUpdate: '14 décembre 2026',
+  lastUpdate: '16 décembre 2026',
 };
 
 export interface LegalSection {
@@ -46,8 +47,11 @@ export const TERMS: LegalDoc = {
     {
       title: '1. Éditeur',
       paragraphs: [
-        `L’Application est éditée par ${E.legalName}, ${E.status}, dont le siège est situé ${E.address}, immatriculé sous le numéro SIRET ${E.siret}.`,
-        `Contact : ${E.email}. Directeur de la publication : ${E.publicationDirector}.`,
+        `L’Application est éditée par ${E.legalName}, ${E.status} établi au Sénégal, domicilié ${E.address}` +
+          (E.rccm ? `, immatriculé au Registre du commerce et du crédit mobilier (RCCM) sous le numéro ${E.rccm}` : '') +
+          (E.ninea ? `, NINEA ${E.ninea}` : '') +
+          '.',
+        `Contact : ${E.email}. Directeur de la publication : ${E.legalName}.`,
       ],
     },
     {
@@ -91,7 +95,7 @@ export const TERMS: LegalDoc = {
       title: '6. Droit de rétractation',
       paragraphs: [
         'L’abonnement est souscrit par un professionnel pour les besoins de son activité ; le droit de rétractation prévu par le Code de la consommation ne s’applique pas, sauf dans les cas où la loi l’étend aux professionnels.',
-        'Si vous êtes un consommateur, vous reconnaissez qu’en accédant immédiatement aux fonctionnalités Pro, vous demandez l’exécution du service avant la fin du délai de rétractation de 14 jours et renoncez à ce droit dans les conditions de l’article L221-28 du Code de la consommation.',
+        'Si vous êtes un consommateur résidant dans l’Union européenne, vous reconnaissez qu’en accédant immédiatement aux fonctionnalités Pro, vous demandez l’exécution du service avant la fin du délai de rétractation de 14 jours et renoncez à ce droit, dans les conditions prévues par la loi de votre pays (en France, l’article L221-28 du Code de la consommation).',
       ],
     },
     {
@@ -126,9 +130,9 @@ export const TERMS: LegalDoc = {
     {
       title: '11. Droit applicable et litiges',
       paragraphs: [
-        'Pour les utilisateurs établis au Sénégal, les dispositions impératives du droit sénégalais et de l’OHADA applicables à leur activité s’appliquent en complément des présentes conditions.',
-        'Les présentes conditions sont soumises au droit français. En cas de litige, une solution amiable sera recherchée en priorité en écrivant à ' + E.email + '.',
-        'Si vous êtes un consommateur, vous pouvez recourir gratuitement à un médiateur de la consommation. À défaut d’accord amiable, les tribunaux français sont compétents.',
+        'Les présentes conditions sont soumises au droit sénégalais et aux Actes uniformes de l’OHADA. En cas de litige, une solution amiable sera recherchée en priorité en écrivant à ' + E.email + '.',
+        'À défaut d’accord amiable, les juridictions compétentes de Dakar sont seules compétentes pour les litiges entre professionnels.',
+        'Si vous êtes un consommateur résidant dans un autre pays, notamment dans l’Union européenne, vous conservez la protection que vous accordent les règles impératives de la loi de votre pays de résidence, et vous pouvez saisir les tribunaux de ce pays.',
       ],
     },
   ],
@@ -137,18 +141,18 @@ export const TERMS: LegalDoc = {
 export const PRIVACY: LegalDoc = {
   slug: 'confidentialite',
   title: 'Politique de confidentialité',
-  intro: `Cette politique explique quelles données sont traitées lorsque vous utilisez ${E.appName}, pourquoi, et quels sont vos droits au titre du Règlement général sur la protection des données (RGPD) et de la loi Informatique et Libertés.`,
+  intro: `Cette politique explique quelles données sont traitées lorsque vous utilisez ${E.appName}, pourquoi, et quels sont vos droits au titre de la loi sénégalaise n° 2008-12 du 25 janvier 2008 sur la protection des données à caractère personnel et, pour les utilisateurs situés dans l’Union européenne, du Règlement général sur la protection des données (RGPD).`,
   sections: [
     {
       title: '1. Responsable du traitement',
       paragraphs: [
-        `Le responsable du traitement est ${E.legalName}, ${E.address}. Contact pour toute question relative à vos données : ${E.email}.`,
+        `Le responsable du traitement est ${E.legalName}, domicilié ${E.address}. Contact pour toute question relative à vos données : ${E.email}.`,
       ],
     },
     {
       title: '2. Données enregistrées sur votre appareil',
       paragraphs: [
-        'Les informations de votre entreprise (nom, SIRET, adresse, coordonnées, IBAN), vos clients (nom, téléphone, e-mail, adresse), vos devis et factures, ainsi que les signatures recueillies sur les devis (nom du signataire, tracé de la signature, date et heure, empreinte du devis) sont enregistrés sur votre appareil.',
+        'Les informations de votre entreprise (nom, NINEA ou SIRET, adresse, coordonnées, IBAN), vos clients (nom, téléphone, e-mail, adresse), vos devis et factures, ainsi que les signatures recueillies sur les devis (nom du signataire, tracé de la signature, date et heure, empreinte du devis) sont enregistrés sur votre appareil.',
         'Signature à distance : lorsque vous envoyez un lien de signature, un aperçu du devis est hébergé en ligne et accessible uniquement aux personnes disposant du lien, pendant 30 jours au plus. Lorsque votre client signe, nous enregistrons son nom, le tracé de sa signature, la date et l’heure, son adresse IP et le type de navigateur utilisé, afin de constituer la preuve de son accord. Ces éléments sont conservés tant que votre compte existe.',
         'Relances des factures impayées : si vous activez les relances automatiques, les informations nécessaires à l’envoi des rappels (numéro, date, échéance et reste dû de chaque facture émise, nom et e-mail du client, vos coordonnées et votre IBAN) sont transmises à notre serveur. Les e-mails sont envoyés par notre prestataire Resend (Resend, Inc., États-Unis) au nom de votre entreprise ; l’historique des relances (date, niveau, destinataire) est conservé tant que votre compte existe. Il vous appartient d’informer vos clients de ces rappels, par exemple dans vos conditions de paiement.',
         'Paiement en ligne : la page de paiement d’une facture affiche le numéro, la date, l’échéance et le montant de la facture, le nom de votre client, vos coordonnées et vos moyens de paiement (Wave, Orange Money, lien carte, IBAN), à toute personne disposant du lien. Lorsque votre client signale un paiement, nous enregistrons le moyen utilisé, la référence de transaction, le nom indiqué, la date et l’adresse IP. Ces informations sont effacées lorsque la facture est marquée payée ou lorsque vous contestez la déclaration.',
@@ -178,8 +182,9 @@ export const PRIVACY: LegalDoc = {
       ],
     },
     {
-      title: '5. Transferts hors de l’Union européenne',
+      title: '5. Transferts de données hors du Sénégal',
       paragraphs: [
+        'Les données sauvegardées en ligne sont hébergées dans l’Union européenne, qui assure un niveau de protection des données reconnu.',
         'Supabase, RevenueCat, Expo, Resend, PayDunya, B2Brouter, Apple et Google peuvent, pour certaines opérations techniques, traiter des données aux États-Unis. Ces transferts sont encadrés par le Data Privacy Framework UE–États-Unis et/ou par les clauses contractuelles types de la Commission européenne.',
       ],
     },
@@ -201,7 +206,7 @@ export const PRIVACY: LegalDoc = {
       paragraphs: [
         'Vous disposez d’un droit d’accès, de rectification, d’effacement, de limitation, d’opposition et de portabilité sur vos données, ainsi que du droit de définir des directives sur leur sort après votre décès.',
         'Vos données peuvent être modifiées ou supprimées directement dans l’Application. Vous pouvez supprimer votre compte et toutes vos données en ligne depuis Réglages > Compte > Supprimer mon compte. Pour toute autre demande, ou pour les données liées à l’abonnement, écrivez à ' + E.email + ' en indiquant si possible la date de votre achat.',
-        'Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de la CNIL (www.cnil.fr) ou, si vous résidez au Sénégal, auprès de la Commission de protection des données personnelles (CDP, www.cdp.sn), conformément à la loi n° 2008-12 du 25 janvier 2008.',
+        'Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de la Commission de protection des données personnelles du Sénégal (CDP, www.cdp.sn), conformément à la loi n° 2008-12 du 25 janvier 2008, ou, si vous résidez dans l’Union européenne, auprès de l’autorité de protection des données de votre pays (en France, la CNIL, www.cnil.fr).',
       ],
     },
     {
